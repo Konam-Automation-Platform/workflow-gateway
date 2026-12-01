@@ -1,6 +1,6 @@
 # ZITADEL Verification Spike (plan)
 
-> **Status: approved by the owner on 28 November 2026; not yet run.** Purpose: settle the unverified points in [Identity Provider Options](../IDENTITY_PROVIDER_OPTIONS.md) before Konam decides (integration specification, open decision 1). Free account only. No paid service, production data, real customer, secret in chat, secret in the repository, or code in this repository is part of this spike.
+> **Status: stopped by the owner on 1 December 2026 before completion; not resumed.** Purpose: settle the unverified points in [Identity Provider Options](../IDENTITY_PROVIDER_OPTIONS.md) before Konam decides (integration specification, open decision 1). Free account only. No paid service, production data, real customer, secret in chat, secret in the repository, or code in this repository is part of this spike.
 
 ## 1. What blocked me from running it
 
@@ -38,7 +38,11 @@ When the spike ends, delete the test instance.
 
 ## 5. Results
 
-Not yet recorded. When the checks are run, results go in a pull request that updates this file, with no tokens, codes, secrets or personal data included.
+- **T1 passed** on the owner's free test instance: the discovery document lists device authorisation, token introspection, revocation, JWKS, PKCE with S256 and refresh-token support. The token-exchange grant is **not** enabled by default, which matches ZITADEL's own statement that the feature is a beta.
+- **T2 not completed.** The device flow started and a Client ID was accepted, but approval never reached the token stage: several 5-minute codes expired before approval, and one interactive sign-in attempt showed a generic error whose cause was not diagnosed.
+- **T3 to T8 not run.** Audience, client identification, refresh behaviour, revocation, token exchange and usage counting remain **unverified**.
+- **Cost of stopping:** the identity decision rests on documentation, not on a hands-on test. Konam should treat the unverified items as risks, not facts.
+- The owner may delete the test instance; nothing in the repositories depends on it.
 
 ## 6. Non-authorisation
 
