@@ -50,10 +50,10 @@ These ADRs were accepted before the boundary was applied to them. They are **not
 - [x] Threat model accepted as the security baseline (27 November 2026).
 - [x] Repository layout approved: `apps/api`, `apps/web`, `packages/`, `db/`.
 - [x] No paid service is authorised for the first batch (owner-confirmed 27 November 2026).
-- [ ] Database specification re-baselined to Gateway-owned scope and reviewed (precondition for WG-004 and any schema).
+- [ ] Database specification re-baselined to Gateway-owned scope and reviewed (re-baseline merged and OD-1 to OD-8 decided; independent review and owner acceptance still pending).
 - [ ] Gateway-to-Konam API contract drafted and approved in the Konam repository.
-- [ ] Identity provider and token flow decided.
-- [ ] Conversation retention, export and deletion defined (retention defaults approved 27 November 2026; export and deletion coordination with Konam, OD-7, still open).
+- [ ] Identity provider and token flow decided (only a provisional working assumption exists: provider-neutral OpenID Connect, no token exchange, ZITADEL shortlisted; the spike was stopped; the final choice is Konam's).
+- [ ] Conversation retention, export and deletion defined (retention approved by the owner; export and deletion decided provisionally on 1 December 2026; legal review and P1-033 reconciliation pending).
 - [x] Classification in section 2 confirmed by the owner, and the ADR reconciliations in section 4 decided to be applied (27 November 2026).
 
 ## 6. Environment
