@@ -88,3 +88,9 @@ R2 can be met in v1 without token exchange. Gateway signs the user in through st
 ## 6. Non-authorisation
 
 This document creates no account, tenant, secret, integration or code and does not select a provider.
+
+## 7. Status after the spike was stopped (1 December 2026)
+
+The verification spike was stopped by the owner after T1 passed and T2 could not be completed (see the [spike record](spikes/ZITADEL_VERIFICATION_SPIKE.md)). The identity-provider choice therefore remains **Konam's open decision**.
+
+**Provisional working assumption (Claude, under the owner's delegation of technical decisions; reversible):** design Gateway and the Konam contract against standard OpenID Connect with short-lived, audience-restricted access tokens validated or introspected by Konam, **with no dependence on token exchange**. ZITADEL Cloud Free remains the shortlisted candidate for development, with Keycloak as the fallback. Because that design is provider-neutral, switching providers later should not change Gateway's data model or the contract. Items still unverified: audience control, client identification, refresh-token behaviour, revocation behaviour and daily-active-user counting.
