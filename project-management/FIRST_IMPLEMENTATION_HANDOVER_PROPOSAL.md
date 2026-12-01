@@ -51,7 +51,7 @@ These ADRs were accepted before the boundary was applied to them. They are **not
 - [x] Repository layout approved: `apps/api`, `apps/web`, `packages/`, `db/`.
 - [x] No paid service is authorised for the first batch (owner-confirmed 27 November 2026).
 - [ ] Database specification re-baselined to Gateway-owned scope and reviewed (re-baseline merged and OD-1 to OD-8 decided; independent review and owner acceptance still pending).
-- [ ] Gateway-to-Konam API contract drafted and approved in the Konam repository.
+- [x] Gateway-to-Konam API contract drafted in the Konam repository (draft 0.1 merged on 1 December 2026 and approved by the owner as a draft; decisions are provisional and P1-033 stays open).
 - [ ] Identity provider and token flow decided (only a provisional working assumption exists: provider-neutral OpenID Connect, no token exchange, ZITADEL shortlisted; the spike was stopped; the final choice is Konam's).
 - [ ] Conversation retention, export and deletion defined (retention approved by the owner; export and deletion decided provisionally on 1 December 2026; legal review and P1-033 reconciliation pending).
 - [x] Classification in section 2 confirmed by the owner, and the ADR reconciliations in section 4 decided to be applied (27 November 2026).
