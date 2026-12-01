@@ -1,6 +1,6 @@
 # Workflow Gateway: Gateway-owned Database Specification (WG-004 re-baseline)
 
-> **Status: proposed logical specification, prepared 27 November 2026, awaiting owner review. OD-1 to OD-4 are decided (section 12). OD-5 to OD-8 remain open and follow the Konam API contract.** It replaces the physical scope of the [original database specification](DATABASE_SPECIFICATION.md), which is kept as a historical, broader draft. This is a planning artefact: no schema, migration, database or hosted service exists or is authorised. Supabase and every other product remain candidates subject to [ADR-003](decisions/ADR-003-SUPABASE-DATABASE-AUTH.md) as clarified.
+> **Status: proposed logical specification, prepared 27 November 2026, awaiting owner review. OD-1 to OD-4 are decided by or for the owner, and OD-5 to OD-8 are provisionally decided by Claude under the owner's delegation (section 12); all are to be reconciled with Konam issue P1-033.** It replaces the physical scope of the [original database specification](DATABASE_SPECIFICATION.md), which is kept as a historical, broader draft. This is a planning artefact: no schema, migration, database or hosted service exists or is authorised. Supabase and every other product remain candidates subject to [ADR-003](decisions/ADR-003-SUPABASE-DATABASE-AUTH.md) as clarified.
 
 ## 1. Purpose and boundary
 
@@ -72,9 +72,9 @@ All tables below carry `workspace_ref` (not null) unless stated. Types are logic
 
 Assistant and system content is untrusted and is rendered safely. Gateway is the canonical store of conversation content. Konam keeps only the minimum task context it needs.
 
-### 4.3 message_attachments (depends on OD-6)
+### 4.3 message_attachments (not created in v1; see OD-6)
 
-Metadata only: id, workspace_ref, message_id, `file_ref` (opaque reference validated by Konam), display filename, media type, size, checksum, created_at. File bytes are never stored in this table. The storage vendor, scanning, size and type limits are open (OD-6).
+Metadata only: id, workspace_ref, message_id, `file_ref` (opaque reference validated by Konam), display filename, media type, size, checksum, created_at. File bytes are never stored in this table. File attachments are **deferred past v1** (OD-6), so this table is not created in the first release.
 
 ### 4.4 konam_request_links
 
@@ -204,12 +204,18 @@ The controls here address cross-workspace access, forged workspace context, repl
 
 Items decided by delegation remain open to the owner to overrule, and OD-3 and OD-4 must still be reconciled with the Konam API contract and identity-provider decision.
 
+### Decided by Claude under the owner's delegation (provisional, 1 December 2026)
+
+The owner said she cannot make technical decisions and asked Claude to choose the best option. These choices are documented, reversible and open to the owner to overrule. They must be reconciled with the Konam contract work in issue P1-033.
+
+- **OD-5 Result content: Gateway holds the canonical copy.** A successful result is stored once as an assistant message in Gateway. Proposed to Konam: keep full result content only briefly (suggested up to 7 days) for retrieval and retry, then keep metadata and hashes only. Reason: one source of truth and less duplicated personal data.
+- **OD-6 Attachments: deferred past v1.** The first release is text-only chat. Reason: it avoids choosing a storage vendor, malware scanning, size and type limits and extra cost, and it removes a large attack surface. The reference field stays in the Konam contract for later.
+- **OD-7 Deletion and export: Gateway-owned data only in v1.** A user's deletion removes Gateway data and asks Konam to purge the related request context (a new operation to be proposed under P1-033). Workspace closure is not automated in the pilot; closed pilot workspaces are handled manually until P1-033 defines a signal. **Legal and customer-obligation review is still needed before any pilot.**
+- **OD-8 Size limits: user message at most 16,000 characters, result at most 64,000 characters.** Konam should enforce the limits and flag truncation explicitly. Reason: bounds cost, abuse and row size; consistent with the contract draft.
+
 ### Still open
 
-- **OD-5** Whether Konam also retains full result content, and the single source of truth for results.
-- **OD-6** Attachment storage vendor, scanning, size and type limits, and who stores the bytes.
-- **OD-7** Deletion and export coordination between Gateway and Konam, including workspace closure.
-- **OD-8** Maximum message size and the large-content strategy.
+- Reconciliation of OD-3 to OD-8 with the Konam contract (P1-033) and the final identity-provider choice.
 
 ## 13. Dependencies
 
@@ -226,7 +232,7 @@ Items decided by delegation remain open to the owner to overrule, and OD-3 and O
 - [x] Migration and recovery requirements are stated without performing them.
 - [x] OD-1, OD-3 and OD-4 decided (OD-3 and OD-4 by delegation).
 - [x] OD-2 retention defaults approved by the owner (27 November 2026).
-- [ ] OD-5 to OD-8 decided (OD-5, OD-7 and OD-8 can follow the Konam API contract).
+- [x] OD-5 to OD-8 decided provisionally by delegation (1 December 2026); reconcile with P1-033.
 - [ ] Owner review and acceptance of this re-baseline.
 - [ ] Independent cross-document consistency review and threat-model mapping.
 - [ ] Alignment with the approved Gateway-to-Konam API contract.
