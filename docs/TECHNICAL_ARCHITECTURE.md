@@ -1,6 +1,6 @@
 # Technical Architecture
 
-> Status: planning. Everything below is a **logical architecture**. Technology names are **candidates (proposed)** and **require validation**; none is a final decision and nothing has been provisioned.
+> Status: planning. Everything below is a **logical architecture** and nothing has been provisioned. **Decision status:** ADR-001 and ADR-002 are accepted; ADR-003, ADR-005, ADR-006 and ADR-010 are **accepted with conditions** (owner-approved 27 November 2026); every other technology name and ADR is a **proposed candidate that requires validation**. See the [ADR register](decisions/README.md).
 
 ## Architectural principle
 
@@ -16,7 +16,7 @@ The repositories are independently versioned and deployable. They communicate th
 - **Konam owns:** platform identity and workspace authority, membership, roles and entitlements, policy, the Konam Capability Router, model/provider and tool/workflow registries, execution supervision, workflow execution, approvals, canonical task/execution state, usage and platform audit.
 - **Gateway is not a second platform control plane:** it must not independently make authoritative routing decisions, maintain duplicate capability/workflow registries, execute workflows directly, or override Konam permissions and approvals. It may perform edge authentication and validation as defence in depth.
 
-Gateway-to-Konam calls use OIDC-backed user identity and short-lived, audience-restricted delegated tokens or an equivalent validated token-exchange pattern. Keep the represented user and Gateway service identity distinct. The concrete provider and flow remain open pending technical validation. See the [Konam cross-repository integration specification](https://github.com/Konam-Automation-Platform/automation-business-control-centre/blob/main/docs/CROSS_REPOSITORY_INTEGRATION_SPECIFICATION.md).
+Gateway-to-Konam calls use OIDC-backed user identity and short-lived, audience-restricted delegated tokens or an equivalent validated token-exchange pattern. Keep the represented user and Gateway service identity distinct. The concrete provider and flow remain open pending technical validation; ZITADEL is a candidate only. The provider-neutral authentication sequence and trust model are being specified in the Konam [Gateway API Contract](https://github.com/Konam-Automation-Platform/automation-business-control-centre/blob/main/docs/GATEWAY_API_CONTRACT.md) under independent review item B-01. See the [Konam cross-repository integration specification](https://github.com/Konam-Automation-Platform/automation-business-control-centre/blob/main/docs/CROSS_REPOSITORY_INTEGRATION_SPECIFICATION.md).
 
 ## Logical layers
 
@@ -24,7 +24,7 @@ Gateway-to-Konam calls use OIDC-backed user identity and short-lived, audience-r
 Responsive conversational experience, conversation history, optional model selection, capability discovery, integration management, execution timeline, approval requests, user settings and usage information. Recommended candidate: Next.js.
 
 ### B. Gateway application backend
-Customer session handling, canonical conversation/message history, UI-specific state, edge request validation and the secure Konam API client. Konam remains authoritative for platform identity, workspace membership, permissions, entitlements and execution policy. Recommended candidate: Python FastAPI.
+Edge authentication and token validation (no user store, membership store or server-side session table in v1), canonical conversation/message history, UI-specific state, edge request validation and the secure Konam API client. Konam remains authoritative for platform identity, workspace membership, permissions, entitlements and execution policy. Recommended candidate: Python FastAPI.
 
 ### C. Konam-owned capability routing and execution (integration dependency)
 These are Konam Automation Platform responsibilities, not a second orchestration engine implemented in this repository. Gateway submits the user's goal and permitted context to Konam and presents the resulting status and output. The internal Konam Capability Router may comprise logical modules rather than separate services:
@@ -89,11 +89,11 @@ Each will be assessed in an ADR (WG-002). Free-first development is preferred; n
 
 Konam's routing policy considers task fit, model capability, tool requirements, workflow suitability, confidence, data sensitivity, risk, cost, latency, availability, entitlement, tenant policy and approval requirements. No route may bypass permissions or human approval.
 
-## Database entities (proposed baseline; WG-004 specification)
+## Database entities (Gateway-owned baseline; WG-004 specification)
 
 Gateway-owned customer experience data may include conversations and messages. Konam-owned platform data includes organisations/workspaces, users and memberships, models, model_capabilities, workflows, workflow_versions, plugins, tools, routing_policies, routing_decisions, plans, plan_steps, executions, execution_events, approvals, credential references, usage_events, audit_logs and entitlements. Do not duplicate Konam's canonical platform records in Gateway.
 
-The detailed logical schema, relationships, constraints, indexes, workspace tenancy, RLS coverage, retention, deletion, export and recovery requirements are defined in [Database Specification](DATABASE_SPECIFICATION.md). The universal tenant key is `workspace_id`, covering both personal and organisation workspaces; `organisation_id` is additionally used where an organisation relationship applies. This resolves the limitation of using an organisation identifier as the tenant key for personal workspaces.
+The detailed Gateway-owned logical schema, relationships, constraints, workspace isolation, row-level-security trust model, retention, deletion and recovery requirements are defined in the [Gateway-owned Database Specification](GATEWAY_DATABASE_SPECIFICATION.md). Tenant-owned Gateway records carry the opaque `workspace_ref` issued by Konam (and `user_ref` for the conversation creator). Gateway keeps no `workspace_id` or `organisation_id` tenancy tables because workspaces and organisations are Konam-owned. The earlier broader draft, [Database Specification](DATABASE_SPECIFICATION.md), is retained only as historical material and is not an implementation baseline.
 
 The database specification is a planning artifact only. PostgreSQL is the logical reference; Supabase remains a proposed candidate. No database has been provisioned and no migrations have been created or run.
 
@@ -107,7 +107,7 @@ The design-time threat analysis and trust-boundary data-flow diagram are maintai
 
 ## Architecture decisions and review proposals
 
-The ADR register is maintained in [docs/decisions/README.md](decisions/README.md). ADR-001 records the four owner-approved product directions. ADR-003 through ADR-012 are **proposed technology and cross-cutting architecture assessments only**; none is an accepted technology decision. The independent review refinements are recorded separately in [Architecture Review Recommendations](ARCHITECTURE_REVIEW_RECOMMENDATIONS.md) and require owner review before they become binding requirements.
+The ADR register is maintained in [docs/decisions/README.md](decisions/README.md). ADR-001 records the four owner-approved product directions and ADR-002 the accepted AI-first, workflow-second principle. ADR-003, ADR-005, ADR-006 and ADR-010 are **accepted with conditions** (owner-approved 27 November 2026; ADR-003 and ADR-010 carry boundary clarifications). ADR-004, ADR-007, ADR-008, ADR-009, ADR-011 and ADR-012 remain **proposed**. The independent review refinements are recorded separately in [Architecture Review Recommendations](ARCHITECTURE_REVIEW_RECOMMENDATIONS.md) and require owner review before they become binding requirements.
 
 ## Constraints
 
