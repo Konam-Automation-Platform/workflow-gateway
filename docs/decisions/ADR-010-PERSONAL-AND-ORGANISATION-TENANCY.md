@@ -79,5 +79,5 @@ Do not use a user ID as the only tenant boundary. Do not assume authentication i
 
 ## Approval record
 
-- **ChatGPT review:** Proposed — initial review 2026-11-26
-- **Owner decision:** Pending
+- **ChatGPT review:** The initial review of 2026-11-26 recorded no approval. The revised M0 set was independently reviewed on 1 December 2026 (issue #54: architecture direction accepted, documents accept with changes). **No ChatGPT approval of this ADR is claimed.**
+- **Owner decision:** Accepted 27 November 2026, with the boundary clarification stated under Status.
