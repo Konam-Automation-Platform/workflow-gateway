@@ -1,4 +1,4 @@
-# ADR-003: Supabase for Database and Authentication
+# ADR-003: Supabase for Database and Authentication (scope narrowed: Gateway-owned data only; not platform identity)
 
 - **Status:** Accepted — owner-approved 27 November 2026, with conditions: the Free plan is for development and demonstration only; any pilot with customer data needs a separate owner-approved paid plan; row-level-security fit and exit-cost validation remain outstanding (see the [Technology Validation Report](../TECHNOLOGY_VALIDATION_REPORT.md)). Boundary clarification added 27 November 2026 (owner-approved).
 - **Date:** 2026-11-26
@@ -24,7 +24,7 @@ The platform needs relational, tenant-scoped persistence, authentication, author
 - Free-first development without an early paid commitment.
 - PostgreSQL compatibility and exportability.
 - Strong tenant isolation and auditable access control.
-- Authentication integration with a Python API and Next.js frontend.
+- ~~Authentication integration with a Python API and Next.js frontend.~~ Superseded by the boundary clarification: platform identity is Konam's, and Supabase Auth is not used as platform identity.
 - Backup, recovery, inactivity and quota limits.
 - Avoiding dependence on proprietary service APIs where standard PostgreSQL is sufficient.
 
@@ -38,7 +38,7 @@ The platform needs relational, tenant-scoped persistence, authentication, author
 
 ## Proposed decision
 
-Use Supabase as the **preferred development candidate**, not yet as a final production commitment. Keep the core schema in standard PostgreSQL, keep business logic in the application backend, and isolate Supabase Auth/Storage usage behind well-defined interfaces where practical.
+Use Supabase as the **preferred development candidate**, not yet as a final production commitment. Keep the core schema in standard PostgreSQL, keep business logic in the application backend, and isolate Supabase Storage usage (and any use of Supabase Auth, which is not platform identity) behind well-defined interfaces where practical.
 
 Do not treat the Free plan as a production availability or backup solution. A production decision requires an owner-approved cost and reliability plan.
 
@@ -85,5 +85,5 @@ Do not treat the Free plan as a production availability or backup solution. A pr
 
 ## Approval record
 
-- **ChatGPT review:** Proposed — initial review 2026-11-26
-- **Owner decision:** Pending
+- **ChatGPT review:** The initial review of 2026-11-26 recorded no approval. The revised M0 set was independently reviewed on 1 December 2026 (issue #54: architecture direction accepted, documents accept with changes). **No ChatGPT approval of this ADR is claimed.**
+- **Owner decision:** Accepted 27 November 2026, with the conditions and boundary clarification stated under Status.
