@@ -40,7 +40,7 @@ Note: issue numbers on GitHub match the WG number (WG-007 is issue #7). Priority
 
 ## Boundary classification of WG-006 to WG-030 (independent review, issue #54, finding B-03)
 
-> **Proposed by Claude; owner acceptance pending.** Each affected GitHub issue now begins with a matching classification block. Where that block conflicts with the original issue text, the block prevails and the original text must not be implemented as written. WG-001 to WG-005 are Gateway documentation work and WG-031 is complete. Classes: Gateway-owned implementation; Konam dependency; Gateway presentation or integration of a Konam capability; superseded or out of Gateway scope.
+> **Proposed by Claude; owner acceptance pending.** It is used as the working planning baseline under the owner's standing delegation of technical decisions (3 December 2026, when the owner also waived a further independent review). It has not been individually accepted by the owner and may be changed. Each affected GitHub issue now begins with a matching classification block. Where that block conflicts with the original issue text, the block prevails and the original text must not be implemented as written. WG-001 to WG-005 are Gateway documentation work and WG-031 is complete. Classes: Gateway-owned implementation; Konam dependency; Gateway presentation or integration of a Konam capability; superseded or out of Gateway scope.
 
 | ID | Classification | Konam dependency | Gateway scope |
 |---|---|---|---|
