@@ -1,4 +1,6 @@
-# ADR-003: Supabase for Database and Authentication
+# ADR-003: Supabase for Gateway Database and Storage (scope narrowed: Gateway-owned data only; Supabase Auth is not platform identity)
+
+> Formerly titled "Supabase for Database and Authentication". Renamed on 2 December 2026 after independent review finding A1-02 so the title no longer implies that Supabase Auth is the Gateway identity solution.
 
 - **Status:** Accepted — owner-approved 27 November 2026, with conditions: the Free plan is for development and demonstration only; any pilot with customer data needs a separate owner-approved paid plan; row-level-security fit and exit-cost validation remain outstanding (see the [Technology Validation Report](../TECHNOLOGY_VALIDATION_REPORT.md)). Boundary clarification added 27 November 2026 (owner-approved).
 - **Date:** 2026-11-26
@@ -11,6 +13,7 @@ The owner confirmed the cross-repository ownership boundary ([Technical Architec
 
 - Supabase (PostgreSQL, and storage only if later approved) is the preferred development candidate for **Workflow Gateway-owned data only**: conversations, messages, UI and session data, and the minimum opaque Konam references. The Gateway-owned database specification (the WG-004 re-baseline) is in review.
 - **Supabase Auth is not the platform identity.** Konam is authoritative for platform identity, workspaces, membership, roles and entitlements, and the identity provider and token flow are not yet chosen. Gateway must not create a user, membership or role store, and must not use Supabase Auth or user metadata as an authorisation authority.
+- **Gateway has no independent platform user or credential store.** Any database or service credentials are strictly server-side infrastructure credentials. They never represent an end user and are never exposed to browsers.
 - The Supabase Data API must not be reachable from browsers for Gateway tables; the database is accessed only by the Gateway backend.
 - Validation-plan item 1 (compare Supabase Auth with a backend-owned identity abstraction) is superseded by the identity decision in the integration specification. Items 2 to 5 remain, limited to Gateway-owned data and using Konam workspace references rather than locally defined workspaces.
 - The title is kept unchanged for traceability.
@@ -24,7 +27,7 @@ The platform needs relational, tenant-scoped persistence, authentication, author
 - Free-first development without an early paid commitment.
 - PostgreSQL compatibility and exportability.
 - Strong tenant isolation and auditable access control.
-- Authentication integration with a Python API and Next.js frontend.
+- ~~Authentication integration with a Python API and Next.js frontend.~~ Superseded by the boundary clarification: platform identity is Konam's, and Supabase Auth is not used as platform identity.
 - Backup, recovery, inactivity and quota limits.
 - Avoiding dependence on proprietary service APIs where standard PostgreSQL is sufficient.
 
@@ -38,7 +41,7 @@ The platform needs relational, tenant-scoped persistence, authentication, author
 
 ## Proposed decision
 
-Use Supabase as the **preferred development candidate**, not yet as a final production commitment. Keep the core schema in standard PostgreSQL, keep business logic in the application backend, and isolate Supabase Auth/Storage usage behind well-defined interfaces where practical.
+Use Supabase as the **preferred development candidate**, not yet as a final production commitment. Keep the core schema in standard PostgreSQL, keep business logic in the application backend, and isolate Supabase Storage usage (and any use of Supabase Auth, which is not platform identity) behind well-defined interfaces where practical.
 
 Do not treat the Free plan as a production availability or backup solution. A production decision requires an owner-approved cost and reliability plan.
 
@@ -85,5 +88,5 @@ Do not treat the Free plan as a production availability or backup solution. A pr
 
 ## Approval record
 
-- **ChatGPT review:** Proposed — initial review 2026-11-26
-- **Owner decision:** Pending
+- **ChatGPT review:** The initial review of 2026-11-26 recorded no approval. The revised M0 set was independently reviewed on 1 December 2026 (issue #54: architecture direction accepted, documents accept with changes). **No ChatGPT approval of this ADR is claimed.**
+- **Owner decision:** Accepted 27 November 2026, with the conditions and boundary clarification stated under Status.

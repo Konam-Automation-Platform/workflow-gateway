@@ -3,11 +3,11 @@
 - **Status:** Accepted — owner-approved 27 November 2026, with conditions: pin an exact FastAPI version (no ranges), read release notes before each upgrade, rely on contract tests, and confirm licence and security-reporting process when scaffolding (see the [Technology Validation Report](../TECHNOLOGY_VALIDATION_REPORT.md)). Scope is the Gateway application backend only; Konam-owned platform services are outside this decision.
 - **Date:** 2026-11-26
 - **Deciders:** Owner (final approval); ChatGPT (architecture review)
-- **Related issues:** WG-002, WG-005, WG-009, WG-010, WG-015
+- **Related issues:** WG-002, WG-005, WG-008. WG-009, WG-010 and WG-015 are Konam dependencies under the boundary classification in issue #54.
 
 ## Context
 
-The platform needs a backend API for authentication integration, tenant authorisation, orchestration, workflow adapters, asynchronous job admission, audit events and model provider integration. Python is a practical fit for the AI ecosystem, while the framework itself should not dictate hosting or database choices.
+The Workflow Gateway backend needs an API for edge authentication and token validation, validation of requests against Gateway-owned data, conversation and message management, a client for the versioned Konam API, and the external REST and MCP adapters. Orchestration, routing, workflow and model-provider adapters, credentials, approvals and platform audit are **Konam responsibilities** and are not part of this decision. The framework itself should not dictate hosting or database choices.
 
 ## Options considered
 
@@ -25,9 +25,9 @@ Retain FastAPI as the **preferred backend framework candidate**. Keep business r
 
 - Authentication and authorisation must be verified server-side.
 - Validate every input and enforce workspace/tenant scope at service boundaries.
-- Keep provider keys server-side and out of logs.
+- Gateway holds no model-provider or workflow-engine credentials; tokens and message content stay out of logs.
 - Apply request size limits, rate limits, timeouts and outbound network restrictions.
-- Use a separate worker process for durable background execution.
+- Gateway needs no durable job worker in v1 because execution is Konam's; any Gateway background work, such as retention sweeps, runs as a separate scheduled process.
 
 ## Consequences
 
@@ -48,8 +48,8 @@ Retain FastAPI as the **preferred backend framework candidate**. Keep business r
 ## Validation plan
 
 1. Build a small synthetic API proof of concept only after implementation is separately approved.
-2. Test authentication middleware, request validation, OpenAPI generation and async provider calls.
-3. Test worker separation and graceful shutdown.
+2. Test authentication middleware, request validation, OpenAPI generation and async Konam client calls.
+3. Test graceful shutdown and scheduled retention sweeps.
 4. Compare FastAPI with Django REST Framework against the actual initial feature set.
 
 ## References
@@ -60,5 +60,5 @@ Retain FastAPI as the **preferred backend framework candidate**. Keep business r
 
 ## Approval record
 
-- **ChatGPT review:** Proposed — initial review 2026-11-26
-- **Owner decision:** Pending
+- **ChatGPT review:** The initial review of 2026-11-26 recorded no approval. The revised M0 set was independently reviewed on 1 December 2026 (issue #54: architecture direction accepted, documents accept with changes). **No ChatGPT approval of this ADR is claimed.**
+- **Owner decision:** Accepted 27 November 2026, with the conditions stated under Status.

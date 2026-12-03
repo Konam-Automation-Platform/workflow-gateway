@@ -6,7 +6,7 @@
 
 | ADR | Candidate | Validation result | Effect on the proposal |
 |---|---|---|---|
-| [ADR-003](decisions/ADR-003-SUPABASE-DATABASE-AUTH.md) | Supabase | Free plan fits **development and demos only** | Pilot with real customer data needs a paid plan (owner approval) |
+| [ADR-003](decisions/ADR-003-SUPABASE-DATABASE-STORAGE.md) | Supabase | Free plan fits **development and demos only** | Pilot with real customer data needs a paid plan (owner approval) |
 | [ADR-004](decisions/ADR-004-RENDER-HOSTING.md) | Render | Free tier cannot run workers or cron; free Postgres expires | Do not use Render Postgres; free web service is demo-only |
 | [ADR-005](decisions/ADR-005-FASTAPI-BACKEND.md) | FastAPI | Active, but still pre-1.0 with fast releases and behaviour changes | Recommend acceptance **with conditions**: exact version pins and contract tests |
 | [ADR-006](decisions/ADR-006-NEXTJS-FRONTEND.md) | Next.js | Current, MIT, formal security-release process | Pin versions and adopt an update cadence |

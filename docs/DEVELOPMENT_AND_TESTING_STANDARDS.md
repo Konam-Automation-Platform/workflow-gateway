@@ -25,9 +25,9 @@ A change is done only when all of the following are true:
 
 - [ ] Every acceptance criterion in the issue is met and the evidence is linked in the pull request.
 - [ ] Tests required by section 5 exist and pass; no test was weakened or skipped to pass.
-- [ ] Tenant isolation: every new tenant-owned table, query, cache key and file path carries and enforces the workspace identifier, and a cross-tenant test exists.
+- [ ] Tenant isolation: every new tenant-owned table, query, cache key and file path carries and enforces the workspace reference (`workspace_ref`), and a cross-tenant test exists.
 - [ ] Authorisation is enforced server-side at the point of use, not only in the interface.
-- [ ] Sensitive actions emit audit events; logs contain no prompts, outputs, credentials or personal data by default.
+- [ ] Sensitive actions emit structured edge log events with correlation IDs (authoritative platform audit is Konam's); logs contain no prompts, outputs, credentials or personal data by default.
 - [ ] Inputs and outputs are validated against a schema; errors are mapped to documented error codes.
 - [ ] No secrets, keys or customer data are present in code, fixtures, history or documentation.
 - [ ] Documentation is updated (affected specification, ADR status, issue register) and links resolve.
@@ -107,11 +107,11 @@ Constraints: free-tier runners only; workflows use the minimum `permissions:` (r
 ## 10. Worked example: applying these standards to WG-008 (conversation and message management)
 
 1. Branch `feat/wg-008-conversations`; pull request titled `WG-008: implement conversation management`.
-2. Unit tests: message ordering, title generation rules, permission checks (owner, admin, member).
+2. Unit tests: message ordering, title generation rules, and permission checks for conversation access: the creator is allowed, another member is denied, and an administrator is denied absent the documented break-glass process.
 3. Integration tests: create, list, rename, delete (soft delete) conversations; pagination; retention rules from the database specification.
-4. Security tests: a user in workspace A cannot list, read, write or delete workspace B's conversations by any route, including by guessing identifiers; logs contain no message content.
+4. Security tests: a user in workspace A cannot list, read, write or delete workspace B's conversations by any route, including by guessing identifiers; within one workspace, a member cannot read another member's private conversation and an administrator cannot bypass creator-only privacy; logs contain no message content.
 5. Contract test: conversation endpoints match the documented schema; breaking change fails.
-6. Definition-of-done check: audit events for deletion and export, workspace identifier on every table and query, documentation and issue register updated, owner merge approval recorded.
+6. Definition-of-done check: structured edge log events for deletion and export (Gateway logs are operational records and not a second authoritative platform audit store; Konam owns platform audit), the workspace reference on every table and query, documentation and issue register updated, owner merge approval recorded.
 
 The example is actionable with the checklist above; gaps found when applying it to a real issue are corrected in this document through a normal pull request.
 

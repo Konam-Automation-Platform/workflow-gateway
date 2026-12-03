@@ -1,6 +1,6 @@
 # Workflow Gateway: Gateway-owned Database Specification (WG-004 re-baseline)
 
-> **Status: proposed logical specification, prepared 27 November 2026, awaiting owner review. OD-1 to OD-4 are decided by or for the owner, and OD-5 to OD-8 are provisionally decided by Claude under the owner's delegation (section 12); all are to be reconciled with Konam issue P1-033.** It replaces the physical scope of the [original database specification](DATABASE_SPECIFICATION.md), which is kept as a historical, broader draft. This is a planning artefact: no schema, migration, database or hosted service exists or is authorised. Supabase and every other product remain candidates subject to [ADR-003](decisions/ADR-003-SUPABASE-DATABASE-AUTH.md) as clarified.
+> **Status: proposed logical specification, prepared 27 November 2026, awaiting owner review. OD-1 to OD-4 are decided by or for the owner, and OD-5 to OD-8 are provisionally decided by Claude under the owner's delegation (section 12); all are to be reconciled with Konam issue P1-033.** It replaces the physical scope of the [original database specification](DATABASE_SPECIFICATION.md), which is kept as a historical, broader draft. This is a planning artefact: no schema, migration, database or hosted service exists or is authorised. Supabase and every other product remain candidates subject to [ADR-003](decisions/ADR-003-SUPABASE-DATABASE-STORAGE.md) as clarified.
 
 ## 1. Purpose and boundary
 

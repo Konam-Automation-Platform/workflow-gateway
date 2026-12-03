@@ -37,7 +37,7 @@ The issue texts are **not** rewritten by this proposal. Rewriting them is a chan
 
 These ADRs were accepted before the boundary was applied to them. They are **not** edited here; the owner decides.
 
-- **ADR-003 (Supabase for database and authentication):** the architecture limits Supabase to a candidate for **Gateway-owned conversation data only**. Supabase Auth must not become the platform identity, because Konam is authoritative and the identity provider is not yet chosen. Proposed clarification: accept ADR-003 for Gateway data storage only.
+- **ADR-003 (Supabase for Gateway database and storage; formerly titled database and authentication):** the architecture limits Supabase to a candidate for **Gateway-owned conversation data only**. Supabase Auth must not become the platform identity, because Konam is authoritative and the identity provider is not yet chosen. Proposed clarification: accept ADR-003 for Gateway data storage only.
 - **ADR-010 (personal and organisation workspace tenancy):** workspace authority and membership belong to Konam. Proposed clarification: Gateway treats workspaces as Konam-issued references and applies isolation by those references, rather than defining or creating workspaces.
 
 ## 5. Entry gates

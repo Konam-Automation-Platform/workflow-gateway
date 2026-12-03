@@ -6,7 +6,7 @@ This directory contains the platform's decision history. **Proposed** ADRs are n
 |---|---|---|---|
 | [ADR-001](ADR-001-OVERALL-PLATFORM-DIRECTION.md) | Overall platform direction | Accepted — four owner-approved product directions | WG-001 |
 | [ADR-002](ADR-002-AI-FIRST-WORKFLOW-SECOND.md) | AI-first, workflow-second architecture | Accepted — owner-approved strategic principle; supersedes ADR-001's workflow-first routing default | WG-001, WG-014 |
-| [ADR-003](ADR-003-SUPABASE-DATABASE-AUTH.md) | Supabase database and authentication candidate | Accepted — owner-approved 27 November 2026 | WG-002 |
+| [ADR-003](ADR-003-SUPABASE-DATABASE-STORAGE.md) | Supabase for Gateway database and storage (Gateway-owned data only; not platform identity) | Accepted — owner-approved 27 November 2026 | WG-002 |
 | [ADR-004](ADR-004-RENDER-HOSTING.md) | Render hosting candidate | Proposed | WG-002 |
 | [ADR-005](ADR-005-FASTAPI-BACKEND.md) | FastAPI backend candidate | Accepted — owner-approved 27 November 2026, with conditions | WG-002 |
 | [ADR-006](ADR-006-NEXTJS-FRONTEND.md) | Next.js frontend candidate | Accepted — owner-approved 27 November 2026 | WG-002 |
