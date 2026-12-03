@@ -23,25 +23,25 @@ The product serves both individual customers and organisations. A user may work 
 
 | Option | Advantages | Disadvantages | Cost/free-tier implications | Lock-in and exit considerations |
 |---|---|---|---|---|
-| Shared database with workspace/tenant key and RLS | Efficient early architecture; supports personal and organisation workspaces; standard PostgreSQL | Requires rigorous policy design and cross-tenant testing | No separate database cost per tenant; database capacity and hosting still matter | Low-to-moderate; standard relational schema is portable |
+| Gateway-owned database scoped by the Konam-issued `workspace_ref`, with RLS as defence in depth | Efficient early architecture; supports personal and organisation workspaces; standard PostgreSQL | Requires rigorous policy design and cross-tenant testing | No separate database cost per tenant; database capacity and hosting still matter | Low-to-moderate; standard relational schema is portable |
 | Separate database per organisation | Stronger physical separation and independent data lifecycle | Operationally complex; migrations, backups and connections multiply | Higher infrastructure and maintenance cost | More infrastructure coupling; portable but costly to operate |
 | User-owned records only, add organisations later | Simplest initial schema | Retrofitting organisation memberships and shared ownership can be disruptive | Lowest early complexity | High future schema migration cost |
 
 ## Proposed decision
 
 Use a **workspace-based tenancy model**:
-- Each user has a personal workspace.
-- An organisation workspace has members and role-based permissions.
+- Each user has a personal workspace, created and managed by Konam.
+- An organisation workspace has members and role-based permissions that Konam holds; Gateway holds none.
 - A user may belong to multiple workspaces.
-- Tenant-owned data is scoped to a workspace/tenant ID.
-- The initial logical design may use a shared PostgreSQL database with RLS as defence in depth, subject to threat-model and RLS validation.
+- Gateway stores only the opaque `workspace_ref` and the creator's `user_ref`, both issued by Konam. Gateway-owned data is scoped by `workspace_ref`, and conversations are additionally restricted to the creator's `user_ref`. Gateway creates no `tenant_id`, membership model or role tables.
+- The initial logical design may use a shared PostgreSQL database with RLS as defence in depth, subject to threat-model and RLS validation. RLS is not a duplicate platform membership system: authorisation decisions come from Konam through the agreed identity and authorisation contract.
 - Keep the possibility of dedicated databases for future enterprise/data-residency needs without implementing that complexity in v1.
 
 Do not use a user ID as the only tenant boundary. Do not assume authentication implies permission to access every workspace.
 
 ## Security, privacy and data residency
 
-- Check membership, role and workspace status server-side on every access.
+- Konam checks membership, role and workspace status on every access. Gateway authorises through the agreed Konam identity and authorisation contract and keeps no membership or role data of its own.
 - RLS policies must enforce workspace boundaries for exposed data.
 - User-editable profile metadata must not grant roles or privileges.
 - Define organisation ownership transfer, member removal, workspace closure, data export and deletion.
@@ -61,7 +61,7 @@ Do not use a user ID as the only tenant boundary. Do not assume authentication i
 - Organisation lifecycle and data deletion become explicit product requirements.
 
 ### Operational implications
-- WG-004 must define workspace, membership, role and tenant keys.
+- WG-004 defines only the opaque `workspace_ref` and `user_ref` columns in Gateway-owned tables. Membership, roles and tenant keys belong to Konam and are not created in Gateway.
 - WG-023 must verify cross-tenant isolation.
 - WG-027 builds on the same membership model.
 
