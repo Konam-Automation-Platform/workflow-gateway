@@ -1,6 +1,6 @@
 # Workflow Gateway: Gateway-owned Database Specification (WG-004 re-baseline)
 
-> **Status: proposed logical specification, prepared 27 November 2026, awaiting owner review. OD-1 to OD-4 are decided by or for the owner, and OD-5 to OD-8 are provisionally decided by Claude under the owner's delegation (section 12); all are to be reconciled with Konam issue P1-033.** It replaces the physical scope of the [original database specification](DATABASE_SPECIFICATION.md), which is kept as a historical, broader draft. This is a planning artefact: no schema, migration, database or hosted service exists or is authorised. Supabase and every other product remain candidates subject to [ADR-003](decisions/ADR-003-SUPABASE-DATABASE-STORAGE.md) as clarified.
+> **Status: proposed logical specification, prepared 27 November 2026, awaiting owner review. OD-1 to OD-4 are decided by or for the owner, and OD-5 to OD-10 are provisionally decided by Claude under the owner's delegation (section 12). Revised on 3 December 2026 after the independent review in issue #54 and aligned with the Konam contract draft 0.3; this revision was self-checked and not independently re-reviewed (owner waiver).** It replaces the physical scope of the [original database specification](DATABASE_SPECIFICATION.md), which is kept as a historical, broader draft. This is a planning artefact: no schema, migration, database or hosted service exists or is authorised. Supabase and every other product remain candidates subject to [ADR-003](decisions/ADR-003-SUPABASE-DATABASE-STORAGE.md) as clarified.
 
 ## 1. Purpose and boundary
 
@@ -19,8 +19,10 @@ Rules that follow:
 
 | Original entity group | Disposition |
 |---|---|
-| conversations, messages, message_attachments | **Kept (Gateway-owned)**, re-keyed on Konam workspace and user references |
-| data_export_jobs, deletion_requests, retention policy for conversation data | **Kept, narrowed** to conversation data (sections 4.7, 4.8) |
+| conversations, messages | **Kept (Gateway-owned)**, re-keyed on Konam workspace and user references |
+| message_attachments | **Out of v1 scope**; future design material only (section 4.3) |
+| deletion_requests, retention policy for conversation data | **Kept, narrowed** to conversation data (section 4.8) |
+| data_export_jobs | **Not created in v1**; v1 exports are streamed and never stored (section 4.7) |
 | idempotency_records | **Kept as a Gateway edge table** for Gateway operations only; Konam keeps its own for platform operations |
 | users, organisations, memberships, invitations, workspace_settings | **Konam-owned.** Gateway keeps only opaque references |
 | workflows, workflow_versions, workflow_capabilities, workflow_customer_allowlist | **Konam-owned** |
@@ -62,6 +64,7 @@ All tables below carry `workspace_ref` (not null) unless stated. Types are logic
 |---|---|
 | id | opaque UUID |
 | workspace_ref, conversation_id | composite foreign key to the conversation within the same workspace |
+| conversation_owner_ref | the conversation creator's `user_ref`, copied immutably from the conversation and included in the composite foreign key so a row-level policy can enforce creator-only access on messages as well |
 | sequence_no | unique per conversation |
 | sender_type | `user`, `assistant`, `system_notice` |
 | sender_user_ref | required when `sender_type` is `user`, null otherwise (check constraint) |
@@ -72,9 +75,9 @@ All tables below carry `workspace_ref` (not null) unless stated. Types are logic
 
 Assistant and system content is untrusted and is rendered safely. Gateway is the canonical store of conversation content. Konam keeps only the minimum task context it needs.
 
-### 4.3 message_attachments (not created in v1; see OD-6)
+### 4.3 Attachments (out of v1 scope; future design material only)
 
-Metadata only: id, workspace_ref, message_id, `file_ref` (opaque reference validated by Konam), display filename, media type, size, checksum, created_at. File bytes are never stored in this table. File attachments are **deferred past v1** (OD-6), so this table is not created in the first release.
+File attachments, attachment metadata and attachment storage are **removed from the v1 implementation scope** (OD-6). No `message_attachments` table is created, no storage bucket is provisioned, and no attachment retention, scanning or deletion path is built in v1. If attachments are later approved they need their own specification covering storage vendor, malware scanning, size and type limits, retention and deletion. Fields once sketched for this table (an opaque `file_ref` validated by Konam, display filename, media type, size, checksum) are illustrative only and are not a design commitment.
 
 ### 4.4 konam_request_links
 
@@ -83,37 +86,52 @@ Links a user's message to the Konam request it created.
 | Field | Notes |
 |---|---|
 | id | opaque UUID |
-| workspace_ref, conversation_id, user_message_id | composite foreign keys |
+| workspace_ref, conversation_id, conversation_owner_ref, user_message_id | composite foreign keys; `conversation_owner_ref` is the creator's `user_ref`, copied immutably, so policies can enforce creator-only access here too |
 | konam_request_id | issued by Konam; unique per workspace |
 | correlation_id | propagated across Gateway, Konam and adapters |
 | idempotency_key | the key used for submission |
 | submitted_by_user_ref, submitted_at | |
-| last_known_state | `accepted`, `queued`, `running`, `awaiting_approval`, `succeeded`, `failed`, `cancel_requested`, `cancelled`, `timed_out` |
-| last_state_at, last_event_cursor | for polling |
+| last_known_state | `accepted`, `queued`, `running`, `awaiting_approval`, `succeeded`, `failed`, `cancel_requested`, `cancelled`, `timed_out` (the latest state applied) |
+| last_state_version | highest `state_version` applied; the authoritative ordering value |
+| last_event_sequence | highest event sequence applied; the authoritative polling position |
+| last_event_cursor | the opaque cursor Konam last returned, kept as a convenience only |
+| cancel_outcome | `not_requested`, `requested`, `honoured` or `too_late`, as reported by Konam |
+| last_state_at | display only; **never used to decide ordering** |
 | result_message_id | nullable; set when Konam returns a terminal success and its result is stored as an assistant message |
 
-The state vocabulary matches the integration specification. Updates are monotonic: a terminal state is never replaced by an earlier one. This table is a display cache and is not evidence of execution.
+The vocabulary and rules match the Konam [Gateway API Contract](https://github.com/Konam-Automation-Platform/automation-business-control-centre/blob/main/docs/GATEWAY_API_CONTRACT.md) draft 0.3. **Application rules:** apply a Konam status only if its `state_version` is greater than `last_state_version`; terminal states are immutable and are never replaced; timestamps are never used to order updates; apply events in sequence order and ignore any sequence already applied; if a sequence is missing, re-read the status and resume after its `last_event_sequence`. When a request ends `succeeded` after a cancel, show it as completed with `cancel_outcome: too_late` and never as cancelled. This table is a display cache and is not evidence of execution.
 
 ### 4.5 idempotency_records (Gateway edge)
 
-workspace_ref, operation_scope, idempotency_key, request_digest, response_ref, created_at, expires_at. Unique on (workspace_ref, operation_scope, idempotency_key). The same key with a different digest is a conflict.
+Fields: workspace_ref, **user_ref**, operation_scope, idempotency_key, request_digest, response_ref, created_at, expires_at. **Unique on (workspace_ref, user_ref, operation_scope, idempotency_key)**, inserted before the operation runs so two concurrent duplicates cannot both proceed (the second hits the unique constraint and receives the conflict or in-progress response).
+
+- A stored response is **never returned to a different user**, even in the same workspace with the same key; the user is part of the key.
+- The same key with a different request digest is a conflict.
+- Gateway generates a fresh key for every user action and never reuses one after its record has expired.
+- Gateway's records last 48 hours and Konam's reservations last at least 72 hours after an operation reaches a terminal state, so any Gateway replay falls inside Konam's window.
 
 ### 4.6 ui_preferences (and the session decision)
 
 - `ui_preferences`: user_ref, optional workspace_ref, an allow-listed set of display settings (locale, theme, default response mode, preferred model label), updated_at. Preferences never override Konam policy, entitlement or approvals.
 - `gateway_sessions`: **not part of v1** (decision OD-3, section 12). Gateway relies on short-lived tokens validated at the edge and re-validated by Konam on every operation, so there is no session table. Adding one later needs a specification amendment and owner approval.
 
-### 4.7 conversation_export_jobs
+### 4.7 Export (v1: streamed download only; no stored exports)
 
-id, workspace_ref, requested_by_user_ref, scope, status, `object_ref`, expires_at, completed_at. Exports cover only the requester's authorised scope, exclude secrets and other users' private data, are delivered through a short-lived private reference, and creation and download are logged with the correlation ID.
+Decision OD-9 (section 12): **v1 offers only a synchronous export of a single conversation, generated on the fly and streamed to the requesting user's browser. Nothing is stored.** No `conversation_export_jobs` table, no export storage, no signed or pre-signed download links and no asynchronous or workspace-wide export exist in v1. Bulk, asynchronous and workspace-level exports are deferred until a provider-neutral export-storage design (storage provider, encryption, access control, expiry and deletion) is approved.
+
+Rules for the v1 export: only the conversation's creator can export it (same checks as reading it); secrets and other users' data are never included; the number of messages exported in one call is bounded by a limit set before any pilot; creation is recorded as a structured edge log event with the correlation ID and no content.
 
 ### 4.8 conversation_deletion_requests
 
-id, workspace_ref, scope (conversation or workspace), reason (`user_request`, `retention_expiry`, `konam_workspace_closure`), requested_by_user_ref, status, requested_at, completed_at, per-store evidence. Completion is recorded only when every applicable store has an evidenced result.
+Fields: id, workspace_ref, scope (conversation or workspace), reason (`user_request`, `retention_expiry`, `konam_workspace_closure`), requested_by_user_ref, status, requested_at, completed_at, `konam_purge_ids` (one per purge request), and per-store evidence. Statuses: `requested`, `gateway_data_deleted`, `konam_purge_pending`, `complete`, `failed_escalated`.
+
+**Completion rule.** A deletion is `complete` only when (1) Gateway's own rows for the conversation are deleted and (2) every linked Konam purge (`POST /v1/purge-requests`, then `GET /v1/purge-requests/{purgeId}`) reports `completed` with a `completed` or `not_found` result for every request and the evidence lists. **Acceptance of a purge request (HTTP 202) is never treated as completion.** Gateway sends one purge request per conversation, listing its linked requests (at most 100 each; larger conversations use several purge requests and all must complete).
+
+**Failure handling.** Gateway polls each purge with backoff, retries failed or stalled purges daily, and escalates to operators after three consecutive failures (provisional), setting `failed_escalated`. The user is told the deletion is in progress, never that it is finished, until `complete`.
 
 ## 5. Relationships
 
-- A conversation has many messages; a message has many attachments.
+- A conversation has many messages. (Attachments are out of v1 scope, so there is no attachment relationship.)
 - A user message may have one konam_request_link; a successful link may reference one assistant result message.
 - All relations are workspace-scoped through composite foreign keys, for example (workspace_ref, conversation_id) referencing conversations (workspace_ref, id). There are no polymorphic references in this scope, which removes the typed-reference concern raised in review item R3 for Gateway data.
 
@@ -135,12 +153,15 @@ Application rules, for every request:
 4. Check that every row read or written carries the same `workspace_ref` and, for conversations and everything under them, the same `user_ref` (conversations are private).
 5. Apply the same checks to workers, polling jobs, exports and deletion jobs.
 
-Database defence in depth:
+Database defence in depth. **Row-level security is a second line of defence, not the authorisation boundary.** Authorisation comes from Konam through the agreed identity contract plus the application checks above. RLS limits the damage of an application bug; it cannot protect against a fully compromised application, for the reason in the trust assumptions below.
 
-- Row-level security enabled on every table above, with policies keyed to per-transaction settings for `workspace_ref` and `user_ref` that only the backend sets after validation.
-- The application connects as a role that is not the table owner and cannot bypass row-level security. Migrations use a separate role, used only against disposable databases unless the owner approves otherwise.
+- **Dedicated application role.** The backend connects as `gateway_app`, which is not the table owner and has no superuser, `BYPASSRLS`, `CREATEROLE` or `CREATEDB` attribute, no DDL rights and only the data-manipulation rights it needs on Gateway tables. A separate migration role owns the tables and is never used by the running application. `FORCE ROW LEVEL SECURITY` is set on every Gateway table so even the owner is subject to policies outside migrations.
+- **No RLS-bypassing credential in the application.** The Supabase service-role key (which bypasses RLS) is never the normal application connection and never reaches a browser. If it exists at all it is reserved for owner-approved operational use outside the application.
+- **Transaction-local context, reset every time.** The backend sets `workspace_ref` and `user_ref` for each transaction with a transaction-local setting (`set_config(..., is_local := true)`) after authentication and Konam authorisation. No session-level settings are used. Every data access happens inside an explicit transaction that sets the context first, and the context disappears when the transaction ends, so a pooled or reused connection cannot carry one request's identity into another. A required test proves this on a reused connection.
+- **Creator-only restriction in the database.** Policies on conversations require `workspace_ref` and `created_by_user_ref` to match the transaction context, and policies on messages and request links require `workspace_ref` and `conversation_owner_ref` to match, so a member of the same workspace cannot read another member's private conversation even through an application defect.
+- **Trust assumptions, stated plainly.** The backend is trusted to set the context correctly. Code that can run arbitrary SQL on the application connection can also change the context settings, so RLS does not defend against SQL injection or a fully compromised backend. Compensating controls: parameterised queries only and no SQL built from user input, the least-privilege role above, no DDL or role-change rights, monitoring of unexpected query patterns, and a future option of per-request database roles if the risk warrants it.
 - **No direct browser access to the database.** On Supabase, the Data API must not expose Gateway tables, and the anonymous and authenticated roles receive no grants.
-- Service-level credentials never reach browser code.
+- **Verification on the real configuration is required and has not happened.** Before any pilot, the exact selected Supabase connection mode (including any pooler) and Data API settings must be tested with synthetic data against the negative tests below. No Supabase project exists yet, so this remains a gate.
 
 ### 7.1 Required negative tests
 
@@ -152,12 +173,20 @@ Database defence in depth:
 - A replayed submission with the same idempotency key does not create a second Konam request; the same key with different content is rejected.
 - A direct database connection with the application role cannot bypass row-level security, and browser-facing roles have no access.
 - Logs contain no message content or credentials.
+- **Pooled connection reuse:** a transaction that sets no context sees no rows, and one request's workspace and user context never appear in the next request on the same connection.
+- **Role attributes:** a catalogue check confirms the application role has no `BYPASSRLS`, superuser or owner rights, and that `FORCE ROW LEVEL SECURITY` is on for every Gateway table.
+- **No bypass credential in use:** the application configuration contains no service-role or owner credential.
+- **Creator-only on messages and request links:** a member who can read the workspace still cannot read another member's messages or request links, directly or through joins.
+- **State and idempotency:** an update with a lower or equal `state_version` is ignored; the same idempotency key from two different users in one workspace never returns the other user's response; two concurrent submissions with one key start exactly one Konam request.
+- **Export and deletion:** a non-creator cannot export a conversation; a deletion is not reported complete on a Konam 202 alone, only on a completed purge with evidence.
 
 ## 8. Reliability and integrity
 
 - Submission to Konam is idempotent; a network retry cannot create a second consequential request.
 - If Konam is unavailable, Gateway shows an explicit unavailable state and does not fall back to an ungoverned path.
-- Duplicate and out-of-order event delivery is tolerated when mirroring Konam state.
+- Duplicate and out-of-order event delivery is tolerated when mirroring Konam state, using `state_version` and event sequence numbers, never timestamps.
+- Cancellation outcomes are shown honestly: an action that completed before a cancel took effect is shown as completed with `too_late`, never as cancelled.
+- A deletion is reported complete only on Konam's completion evidence (section 4.8).
 - Conversation operations are audited at the edge through structured logs with correlation IDs. Gateway keeps no platform audit store; Konam owns authoritative audit.
 
 ## 9. Data classification and retention (owner-approved defaults)
@@ -167,14 +196,22 @@ The durations below were **approved by the owner on 27 November 2026 (OD-2)** as
 | Data | Examples | Approved default | Notes |
 |---|---|---|---|
 | Conversation content | messages and results | **12 months after last activity**, then `deletion_pending` with 30 days' notice and an export offer. Users can delete or export at any time; a deletion request completes within 30 days | Balances usefulness against data minimisation; easy to lengthen later, hard to shorten after the fact |
-| Attachment metadata and files | filenames, `file_ref`, stored objects | Removed with the message; stored objects deleted within 30 days of message deletion | Object handling depends on OD-6 |
+| Attachment metadata and files | none in v1 | Not applicable: attachments are out of v1 scope | Applies only if attachments are later approved and specified |
 | Request links | Konam request IDs, cached state | Deleted with the conversation | Contain no message content |
 | Idempotency records | digests, references | **48 hours** after creation | Must outlast any client retry window |
 | Sessions | none in v1 | Not applicable | Token lifetime is set by Konam's flow; recommend it be short |
 | UI preferences | display settings | Kept while the Konam account is active; deleted within 30 days of Konam's closure notice | |
-| Export artefacts | export files | Download link valid **15 minutes**; object deleted after **24 hours** | Private, short-lived references only |
+| Export artefacts | none in v1 | Not applicable: v1 exports are streamed to the user and never stored | Stored exports need a separate approved design (OD-9) |
 | Logs and traces | structured edge logs | **30 days**, no message content or credentials | Correlation IDs only |
-| Backups | database snapshots | No longer than the provider's backup window (7 days on the Pro plan figure in the validation report) | Deleted data may persist in backups until they expire; do not claim immediate deletion there |
+| Backups | database snapshots | **Window not yet fixed.** It is set when the provider and plan are chosen and must be documented before any pilot. The 7-day figure in the validation report is a vendor claim for a plan that has not been selected and must not be assumed | Deleted data may persist in backups until they expire; do not claim immediate deletion there |
+
+**What the 12-month rule means in practice (OD-10).**
+- Content can exist for **up to 13 months** after last activity: at 12 months a conversation becomes `deletion_pending`, and deletion runs after the 30-day notice unless the user acts.
+- **During the notice** the user can export the conversation (the streamed v1 export) or choose **keep**, which resets the last-activity clock and cancels the pending deletion.
+- **Notice delivery:** an in-app notice at the user's next sign-in, plus a message through Konam's notification channel if one exists. Gateway sends no email itself.
+- **Failed deletion** is retried daily and escalated to operators after three consecutive failures (provisional); the user is never told a failed deletion is complete.
+- **Organisation workspaces:** Konam policy may **shorten** retention for a workspace but may not extend it beyond the owner-approved maximum without owner approval. Conversations are workspace-scoped, so the workspace's policy governs them; a user cannot extend it.
+- **Backups:** deleted data may persist in backups until they expire, and the window is not assumed (see the table).
 
 Deletion must identify every copy: relational rows, object storage, caches, derived summaries, logs and backups, plus the coordinated deletion of Konam-held task context (OD-7). Completion is claimed only when each applicable store has an evidenced result. Provider-side deletion is not promised without evidence.
 
@@ -190,7 +227,7 @@ No migration is created by this document. When implementation is separately appr
 
 ## 11. Threat-model mapping
 
-The controls here address cross-workspace access, forged workspace context, replay and duplicate submission, leakage of content into logs, direct database exposure, stale-state tampering and untrusted model content. The independent review is to map each to the control identifiers in the [Security Threat Model](SECURITY_THREAT_MODEL.md).
+The controls here address cross-workspace access, forged workspace context, replay and duplicate submission, leakage of content into logs, direct database exposure, stale-state tampering and untrusted model content. The explicit mapping of these controls to threat identifiers, with control ownership (Gateway, Konam, shared or deferred), is in section 13 of the [Security Threat Model](SECURITY_THREAT_MODEL.md).
 
 ## 12. Decisions and open decisions
 
@@ -213,6 +250,11 @@ The owner said she cannot make technical decisions and asked Claude to choose th
 - **OD-7 Deletion and export: Gateway-owned data only in v1.** A user's deletion removes Gateway data and asks Konam to purge the related request context (a new operation to be proposed under P1-033). Workspace closure is not automated in the pilot; closed pilot workspaces are handled manually until P1-033 defines a signal. **Legal and customer-obligation review is still needed before any pilot.**
 - **OD-8 Size limits: user message at most 16,000 characters, result at most 64,000 characters.** Konam should enforce the limits and flag truncation explicitly. Reason: bounds cost, abuse and row size; consistent with the contract draft.
 
+### Decided by Claude under the owner's delegation (provisional, 3 December 2026, after the independent review in issue #54)
+
+- **OD-9 Export: streamed single-conversation download only in v1.** Nothing is stored, so no export storage design is needed yet; bulk and asynchronous exports are deferred until a provider-neutral storage design is approved.
+- **OD-10 Retention meaning:** the 12-month default plus a 30-day notice means up to 13 months after last activity. Users can export or choose keep during the notice; failed deletion is retried and escalated; organisation policy may shorten but not extend retention beyond the approved maximum.
+
 ### Still open
 
 - Reconciliation of OD-3 to OD-8 with the Konam contract (P1-033) and the final identity-provider choice.
@@ -234,5 +276,9 @@ The owner said she cannot make technical decisions and asked Claude to choose th
 - [x] OD-2 retention defaults approved by the owner (27 November 2026).
 - [x] OD-5 to OD-8 decided provisionally by delegation (1 December 2026); reconcile with P1-033.
 - [ ] Owner review and acceptance of this re-baseline.
-- [ ] Independent cross-document consistency review and threat-model mapping.
-- [ ] Alignment with the approved Gateway-to-Konam API contract.
+- [x] Threat-model mapping with control ownership added (threat model section 13).
+- [x] RLS trust model, idempotency scope, state versioning, attachment and export scope, deletion evidence and retention meaning revised after the independent review (3 December 2026).
+- [ ] RLS verified on the real Supabase connection and Data API configuration with synthetic data (cannot be done until a project exists and is approved).
+- [ ] Independent re-review of this revision (waived by the owner on 3 December 2026; not performed).
+- [x] Aligned with the Konam contract draft 0.3 (state_version, event sequence, purge requests, cancel outcome).
+- [ ] The Gateway-to-Konam API contract is **approved** (it is still a draft).
