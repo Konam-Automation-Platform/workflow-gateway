@@ -19,8 +19,10 @@ Rules that follow:
 
 | Original entity group | Disposition |
 |---|---|
-| conversations, messages, message_attachments | **Kept (Gateway-owned)**, re-keyed on Konam workspace and user references |
-| data_export_jobs, deletion_requests, retention policy for conversation data | **Kept, narrowed** to conversation data (sections 4.7, 4.8) |
+| conversations, messages | **Kept (Gateway-owned)**, re-keyed on Konam workspace and user references |
+| message_attachments | **Out of v1 scope**; future design material only (section 4.3) |
+| deletion_requests, retention policy for conversation data | **Kept, narrowed** to conversation data (section 4.8) |
+| data_export_jobs | **Not created in v1**; v1 exports are streamed and never stored (section 4.7) |
 | idempotency_records | **Kept as a Gateway edge table** for Gateway operations only; Konam keeps its own for platform operations |
 | users, organisations, memberships, invitations, workspace_settings | **Konam-owned.** Gateway keeps only opaque references |
 | workflows, workflow_versions, workflow_capabilities, workflow_customer_allowlist | **Konam-owned** |
@@ -129,7 +131,7 @@ Fields: id, workspace_ref, scope (conversation or workspace), reason (`user_requ
 
 ## 5. Relationships
 
-- A conversation has many messages; a message has many attachments.
+- A conversation has many messages. (Attachments are out of v1 scope, so there is no attachment relationship.)
 - A user message may have one konam_request_link; a successful link may reference one assistant result message.
 - All relations are workspace-scoped through composite foreign keys, for example (workspace_ref, conversation_id) referencing conversations (workspace_ref, id). There are no polymorphic references in this scope, which removes the typed-reference concern raised in review item R3 for Gateway data.
 
