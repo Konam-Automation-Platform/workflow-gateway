@@ -373,8 +373,76 @@ No residual risk is accepted merely because it is listed here. Acceptance requir
 - **Architecture/security reviewer:** ChatGPT, Chief AI Architect and Independent Reviewer.
 - **Implementation control owners:** To be assigned when implementation is authorised.
 - **Initial review:** 26 November 2026.
-- **Owner acceptance:** Pending.
+- **Independent review of the revised Milestone 0 set:** 1 and 2 December 2026 (issue #54): architecture direction accepted, documents accepted with changes, including this document's ownership and mapping gaps, now addressed in section 13.
+- **Further independent review:** waived by the owner on 3 December 2026; not performed.
+- **Owner acceptance:** Accepted as the security baseline on 27 November 2026; section 13 was added afterwards under the owner's delegation and has not been separately accepted.
 - **Independent security assessment:** Not performed.
 - **Penetration testing:** Not performed.
 
 This document is a design-time baseline. It must be updated when trust boundaries, data classes, providers, workflow capabilities or execution permissions materially change.
+
+## 13. Control ownership, Gateway-specific threats and threat-to-control mapping
+
+Added 3 December 2026 after the independent review in issue #54 (findings I-01 and I-02). Konam's threats stay documented here because they are ecosystem risks that Gateway depends on, but **they are not Gateway implementation responsibilities**. Ownership classes: **Gateway** (a Gateway control), **Konam** (a Konam control), **Shared** (both must do their part), **Deferred** (not needed for Gateway's first release).
+
+### 13.1 Ownership of the existing threats
+
+| ID | Owner | Gateway responsibility |
+|---|---|---|
+| T-01 | Shared | Workspace-scoped data, creator-only conversations, row-level security as defence in depth; Konam owns membership authority |
+| T-02 | Konam | Gateway keeps no role store, ignores client-supplied roles and only forwards and displays |
+| T-03 | Shared | Konam owns policy and execution constraints; Gateway treats all conversation and returned content as untrusted data |
+| T-04 | Konam | Gateway exposes no tools of its own and shows only capabilities Konam returns |
+| T-05 | Konam | Gateway never stores, logs or caches provider keys |
+| T-06 | Shared | Gateway: token and service-credential handling, repository secret scanning, no secrets in logs |
+| T-07 | Konam | Gateway presents approval details faithfully and forwards the user's decision |
+| T-08 | Shared | Konam binds approvals to an action digest; Gateway forwards the binding digest and never decides |
+| T-09 | Shared | Konam reserves idempotency keys atomically; Gateway scopes its own keys per user and applies `state_version` |
+| T-10 | Konam | Not a Gateway control |
+| T-11 | Shared | Konam owns provider policy; Gateway sends only the context a task needs |
+| T-12 | Shared | Both repositories redact and suppress content in logs |
+| T-13 | Gateway | Safe rendering of all returned content |
+| T-14 | Shared | Gateway repository dependency pinning, pinned actions and review rules |
+| T-15 | Deferred | Registries and lifecycle belong to Konam |
+| T-16 | Shared | Konam owns budgets; Gateway enforces edge rate limits and message-size limits |
+| T-17 | Shared | Gateway: browser token handling and XSS; Konam's identity provider: sign-in, MFA, recovery |
+| T-18 | Shared | Gateway calls only the configured Konam origin and treats status references as relative paths; Konam verifies callbacks |
+| T-19 | Konam | Authoritative audit is Konam's; Gateway keeps operational logs only |
+| T-20 | Shared | Gateway deletes its own data and relies on Konam's purge evidence |
+
+### 13.2 Threats specific to Gateway
+
+| ID | Threat | Controls | Verification status |
+|---|---|---|---|
+| G-01 | **Token audience confusion:** a token meant for another service is accepted, or a Gateway token is used against Konam | Both sides validate audience; preferred resource-specific tokens; both credentials required on every Konam call; see [contract section 5](https://github.com/Konam-Automation-Platform/automation-business-control-centre/blob/main/docs/GATEWAY_API_CONTRACT.md) | Schema-level checks only; no runtime test |
+| G-02 | **Service and user identity confusion:** a header claims to be the Gateway, or a user token alone is accepted | Service credential is a cryptographic token, not a header value; Konam pairs the user token's client with the registered service client; audit records subject and actor separately | Contract specified; not implemented or tested |
+| G-03 | **Browser token theft** (XSS, insecure storage, leakage in URLs or logs) | Safe rendering and a content security policy (G-08); short token lifetime; tokens never in URLs or logs; the storage mechanism is chosen at implementation in a decision record that considers XSS | Open design point; nothing built |
+| G-04 | **CSRF** | Not applicable while credentials travel in headers. If cookies or a server-held session are ever adopted, CSRF protection becomes mandatory and the session decision (OD-3) must be reopened with owner approval | Documented trigger only |
+| G-05 | **Unsafe status reference** redirects an authenticated client to another host | Responses carry a relative `status_path` only; clients resolve it against the configured Konam origin; the identifier pattern rejects `.` and `..`; credentials are never sent elsewhere | Schema negative tests pass (manual and CI) |
+| G-06 | **Private-conversation access** by another member or an administrator in the same workspace | Creator-only checks in the application and in database policies (conversation_owner_ref); no administrator-read operation; break-glass owned by Konam | Specified; database verification required before any pilot |
+| G-07 | **Export and deletion failure:** an export leaks data, or a deletion is reported complete when it is not | Creator-only streamed export with nothing stored; deletion complete only on Konam's completed purge with evidence; retries and escalation | Specified; reference-model tests only |
+| G-08 | **Unsafe output rendering** (also T-13) | Escape all output; no raw HTML; safe link handling; content security policy; tests with hostile content | Not yet specified in detail; needs a frontend security specification before WG-006 |
+| G-09 | **Misreported state:** stale, reordered or cancelled-too-late updates mislead the user | `state_version`, event sequence, `cancel_outcome`, terminal immutability | Reference-model tests only |
+| G-10 | **Ungoverned fallback** when Konam is unavailable | Explicit unavailable state; no fallback path | Specified; not tested |
+
+### 13.3 Threat-to-control mapping
+
+| Threat | Relevant controls | Remaining work |
+|---|---|---|
+| T-01 Cross-tenant access | Opaque workspace references; Konam membership checks on every call; Gateway workspace scoping and creator-only database policies; contract 404 masking | Real RLS and cross-workspace tests on the chosen Supabase configuration |
+| T-02 Privilege escalation | Konam-owned roles and entitlements; server-side checks; no client-supplied roles | Contract and integration tests |
+| T-03 Prompt injection | Konam policy and execution controls | Gateway must treat conversation and returned content as untrusted |
+| T-04 Malicious tools | Konam tool governance | Gateway must not expose unapproved tools |
+| T-05 BYOK theft | Konam secret and credential controls | Confirm that Gateway stores no credentials |
+| T-06 Platform secret compromise | Secret handling and CI standards; pinned workflows | Token and service-secret lifecycle tests |
+| T-07 Unauthorised external writes | Konam permissions and approval controls | Gateway must display and forward approvals faithfully |
+| T-08 Approval bypass | Binding digest checked by Konam; mandatory display fields in the contract | Runtime tests of binding mismatch handling |
+| T-09 Replay and duplicate effects | Atomic idempotency reservation; per-user scope; `state_version`; transition table | Atomicity, concurrency and replay tests in a real system |
+| T-10 Worker abuse | Konam worker authentication and queues | Konam responsibility |
+| T-11 Provider data leakage | Konam provider policy; context minimisation | Define the data passed across the API per operation |
+| T-12 Logging leakage | Gateway and Konam logging controls | Automated log-redaction tests |
+| T-13 Unsafe output rendering | Gateway safe-rendering controls | Frontend security specification and tests |
+| T-14 Supply-chain compromise | Standards; pinned dependencies; pinned actions | CI evidence for the Gateway repository |
+| T-15 and other registry or execution threats | Konam registry and lifecycle controls | Keep out of Gateway-owned implementation |
+
+Threats T-16 to T-20 are mapped by the ownership table above; their remaining work follows the owner shown there.
