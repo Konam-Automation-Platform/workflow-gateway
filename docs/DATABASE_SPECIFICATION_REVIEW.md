@@ -1,5 +1,7 @@
 # WG-004 — Independent Database Specification Review
 
+> **HISTORICAL.** This reviews the superseded broad draft in [DATABASE_SPECIFICATION.md](DATABASE_SPECIFICATION.md). Findings that treat `workspace_id` as the universal tenant key no longer apply as written: the authoritative specification is [GATEWAY_DATABASE_SPECIFICATION.md](GATEWAY_DATABASE_SPECIFICATION.md), and later review findings are tracked in issue #54.
+
 > **Review outcome: Conditionally satisfactory as a logical planning specification.**
 >
 > This is an architecture/document review, not an executable-schema review, security audit, legal review or owner acceptance. The database specification remains **Proposed**. WG-004 remains open.

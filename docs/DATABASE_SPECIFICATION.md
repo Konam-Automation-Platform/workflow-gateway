@@ -1,5 +1,7 @@
 # Workflow Gateway — Initial Database Specification
 
+> **HISTORICAL. NOT AN IMPLEMENTATION BASELINE. Do not build from this file.** It predates the Konam/Gateway ownership boundary. It describes tables that **Konam** owns (organisations, memberships, invitations, registries, executions, approvals, credentials, entitlements, usage and audit) and uses `workspace_id` as a Gateway tenant key. The authoritative Gateway specification is [GATEWAY_DATABASE_SPECIFICATION.md](GATEWAY_DATABASE_SPECIFICATION.md), which uses opaque Konam-issued `workspace_ref` and `user_ref` values and supersedes this document. It is kept only for history and traceability.
+
 > **Status: Owner accepted the direction on 27 November 2026, but acceptance of this specification is conditional on the re-baseline required by the ownership update below. Until that re-baseline is done and reviewed, no schema may be implemented and WG-004 is not complete.** The re-baselined Gateway-owned specification is [GATEWAY_DATABASE_SPECIFICATION.md](GATEWAY_DATABASE_SPECIFICATION.md); this document is retained as a historical, broader draft.
 >
 > Planning artifact only. This document defines a portable relational data model, not executable migrations. PostgreSQL is used as the logical reference because it supports the required relational constraints and row-level security, but Supabase and every hosting/database product remain proposed candidates. No database has been provisioned and no schema has been deployed.

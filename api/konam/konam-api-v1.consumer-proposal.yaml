@@ -2,8 +2,14 @@ openapi: 3.1.0
 info:
   title: Konam Platform API - Workflow Gateway consumer proposal
   version: 0.1.0-proposal
-  summary: Consumer-driven proposal for the Gateway-to-Konam contract (not authoritative).
+  summary: SUPERSEDED. Consumer-driven proposal for the Gateway-to-Konam contract (not authoritative).
+  x-status: superseded
   description: |
+    SUPERSEDED on 1 December 2026 by the Konam-owned contract draft in the Konam repository
+    (docs/GATEWAY_API_CONTRACT.md and schemas/gateway-api/v1/gateway-api.openapi.yaml). Retained for
+    history only. Fields such as status_ref were replaced (status_path), and the purge, approval,
+    idempotency, state and security rules changed. Do not use this file.
+
     PROPOSAL ONLY. Konam owns the internal platform API and schema; this document states what
     Workflow Gateway needs, so that Konam can adopt or amend it in the Konam repository.
     Nothing here authorises implementation, exposes an endpoint or selects a vendor.
