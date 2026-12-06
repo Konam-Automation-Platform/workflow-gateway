@@ -1,6 +1,6 @@
 # First Implementation Handover (Proposal, revised for the Konam boundary)
 
-> Status: **classification and ADR clarifications confirmed by the owner on 27 November 2026; implementation still not authorised.** No application code may be written until the owner approves this revised handover and the gates in section 5 are cleared. This revision supersedes the earlier version, which assumed Workflow Gateway would build accounts and a model-provider layer. That conflicts with the owner-confirmed ownership boundary in the [Technical Architecture](../docs/TECHNICAL_ARCHITECTURE.md) and the [Konam cross-repository integration specification](https://github.com/Konam-Automation-Platform/automation-business-control-centre/blob/main/docs/CROSS_REPOSITORY_INTEGRATION_SPECIFICATION.md).
+> Status: **classification and ADR clarifications confirmed by the owner on 27 November 2026. Batches A to C of the independent review (issue #54) were merged on 3 to 5 December 2026 and the owner waived a further independent review, so those changes were self-checked and not independently re-reviewed. Implementation is still not authorised.** No application code may be written until the owner approves this revised handover and the gates in section 5 are cleared. This revision supersedes the earlier version, which assumed Workflow Gateway would build accounts and a model-provider layer. That conflicts with the owner-confirmed ownership boundary in the [Technical Architecture](../docs/TECHNICAL_ARCHITECTURE.md) and the [Konam cross-repository integration specification](https://github.com/Konam-Automation-Platform/automation-business-control-centre/blob/main/docs/CROSS_REPOSITORY_INTEGRATION_SPECIFICATION.md).
 
 ## 1. Why this was revised
 
@@ -50,11 +50,18 @@ These ADRs were accepted before the boundary was applied to them. They are **not
 - [x] Threat model accepted as the security baseline (27 November 2026).
 - [x] Repository layout approved: `apps/api`, `apps/web`, `packages/`, `db/`.
 - [x] No paid service is authorised for the first batch (owner-confirmed 27 November 2026).
-- [ ] Database specification re-baselined to Gateway-owned scope and reviewed (re-baseline merged and OD-1 to OD-8 decided; independent review and owner acceptance still pending).
-- [x] Gateway-to-Konam API contract drafted in the Konam repository (draft 0.1 merged on 1 December 2026 and approved by the owner as a draft; decisions are provisional and P1-033 stays open).
+- [ ] Database specification re-baselined to Gateway-owned scope and accepted: the re-baseline is merged and hardened after the independent review (OD-1 to OD-10 decided: OD-1 and OD-2 by the owner, OD-3 to OD-10 by delegation). **Owner acceptance is not yet recorded**, a further independent review was waived, and RLS has **not** been verified on any real configuration.
+- [x] Gateway-to-Konam API contract drafted in the Konam repository (draft 0.3 merged; 77 automated contract checks pass in CI). It is still a **draft**: its decisions are provisional and P1-033 stays open.
+- [ ] Gateway-to-Konam API contract **approved** beyond draft (needs owner approval and, ideally, an independent review).
 - [ ] Identity provider and token flow decided (only a provisional working assumption exists: provider-neutral OpenID Connect, no token exchange, ZITADEL shortlisted; the spike was stopped; the final choice is Konam's).
-- [ ] Conversation retention, export and deletion defined (retention approved by the owner; export and deletion decided provisionally on 1 December 2026; legal review and P1-033 reconciliation pending).
-- [x] Classification in section 2 confirmed by the owner, and the ADR reconciliations in section 4 decided to be applied (27 November 2026).
+- [x] Conversation retention, export and deletion defined: retention approved by the owner; export (streamed only) and deletion (completion on Konam's purge evidence) decided provisionally. Legal review is still required **before any customer pilot**, not before a first code batch.
+- [x] ADR reconciliations in section 4 applied (27 November 2026) and the section 2 approach confirmed by the owner. The detailed WG-006 to WG-030 classification is used as the working baseline, but its individual **acceptance by the owner is not recorded**.
+- [ ] RLS and Data API exposure verified on the chosen Supabase configuration with synthetic data (needs an approved project; required before any pilot data).
+- [ ] Legal review of retention and deletion (required before any customer pilot).
+
+### Readiness summary (3 to 5 December 2026)
+
+**First code batch: not authorised, and not yet ready.** Documentation and decisions are largely complete, but these are still open: owner acceptance of the database specification and of the WG classification; the final identity-provider choice (provider-neutral design exists, nothing verified); approval of the contract beyond draft; and RLS verification on a real configuration (needed before any pilot data). **A narrow first batch could start earlier** (scaffold, CI, conversation storage against a disposable test database, and a stub Konam client) because those parts do not depend on the identity provider or on live data; edge token validation should wait for the identity decision. Recommended path: the owner accepts the database specification and the classification, then authorises that narrow batch explicitly.
 
 ## 6. Environment
 
