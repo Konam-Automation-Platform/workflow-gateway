@@ -1,0 +1,39 @@
+name: Documentation checks
+
+# Checks Markdown links, retired terms, historical/superseded banners and ADR register consistency.
+# Standard library only. No secrets, no deployment, no network calls.
+on:
+  pull_request:
+    paths:
+      - '**/*.md'
+      - '**/*.yaml'
+      - '**/*.yml'
+      - 'scripts/check_docs.py'
+  push:
+    branches: [main]
+    paths:
+      - '**/*.md'
+      - '**/*.yaml'
+      - '**/*.yml'
+      - 'scripts/check_docs.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Pinned to a full commit SHA (actions/checkout v7.0.1).
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run documentation checks
+        run: python3 scripts/check_docs.py
