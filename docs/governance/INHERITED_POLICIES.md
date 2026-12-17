@@ -42,3 +42,13 @@ Review these references when parent policies change. Record the versions reviewe
 ## Unassigned matters
 
 Project owner, formal approval roles, standing agent permission level, financial thresholds and review cadence remain unassigned unless separately approved and recorded. Do not infer them from repository access or this document.
+
+
+## KAP structure policies
+
+This project also inherits the following KAP structure-level governance documents:
+
+| Policy ID | Version | Authoritative source |
+|---|---:|---|
+| KAP-GOV-001 | 1.0 | [KAP Inherited Policies](https://github.com/Konam-Automation-Platform/automation-business-control-centre/blob/main/docs/governance/INHERITED_POLICIES.md) |
+| KAP-GOV-002 | 1.0 | [KAP Structure Governance](https://github.com/Konam-Automation-Platform/automation-business-control-centre/blob/main/docs/governance/STRUCTURE_GOVERNANCE.md) |
